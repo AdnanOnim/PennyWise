@@ -1,0 +1,21 @@
+# Virtual environment (recreate it with `python -m venv .venv`)
+.venv/
+
+# Python's compiled bytecode cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# The SQLite database lives here. It holds real user data, so never commit it.
+instance/
+
+# Secrets
+.env
+
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm

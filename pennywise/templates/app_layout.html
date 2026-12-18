@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a href="{{ url_for('dashboard.home') }}" class="brand">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="32" height="32">
+      <span>PennyWise</span>
+    </a>
+
+    <nav class="nav">
+      <a href="{{ url_for('dashboard.home') }}" class="nav-link {{ 'active' if active == 'dashboard' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg>
+        Dashboard
+      </a>
+      <a href="{{ url_for('transactions.list_transactions') }}" class="nav-link {{ 'active' if active == 'transactions' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+        Transactions
+      </a>
+      <a href="{{ url_for('budget.home') }}" class="nav-link {{ 'active' if active == 'budget' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-10z"/><path d="M14 2.2V10h7.8A10 10 0 0 0 14 2.2z"/></svg>
+        Budget
+      </a>
+      <a href="{{ url_for('analytics.home') }}" class="nav-link {{ 'active' if active == 'analytics' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg>
+        Analytics
+      </a>
+      <a class="nav-link" href="{{ url_for('settings.home') }}">Settings</a>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="avatar">{{ g.user['name'][0] | upper }}</div>
+      <div class="who">
+        <strong>{{ g.user['name'] }}</strong>
+        <span>{{ g.user['email'] }}</span>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="icon-btn" title="Log out" aria-label="Log out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.4-1.4L8.8 13H20v-2H8.8l2.6-2.6L10 7l-5 5zM4 5h7V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7v-2H4z"/></svg>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="backdrop" data-close-sidebar></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" data-open-sidebar aria-label="Open menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+      </button>
+      <h1>{% block heading %}{% endblock %}</h1>
+      <div class="topbar-actions">
+        {% block actions %}
+          <a href="{{ url_for('transactions.create') }}" class="btn btn-primary">
+            <span aria-hidden="true">+</span> Add<span class="hide-sm">&nbsp;transaction</span>
+          </a>
+        {% endblock %}
+      </div>
+    </header>
+
+    <main class="content">
+      {% include "_flashes.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

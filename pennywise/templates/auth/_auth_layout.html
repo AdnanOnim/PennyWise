@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block body %}
+<main class="auth-split">
+  <section class="auth-form-side">
+    <a href="{{ url_for('index') }}" class="brand">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="32" height="32">
+      <span>PennyWise</span>
+    </a>
+
+    <div class="auth-card">
+      {% include "_flashes.html" %}
+      {% block form %}{% endblock %}
+    </div>
+  </section>
+
+  <aside class="auth-pitch" aria-hidden="true">
+    <div class="pitch-inner">
+      <h2>Spend with confidence.</h2>
+      <p>Track every pound, set a monthly limit, and see exactly where your money goes.</p>
+      <ul class="pitch-list">
+        <li>Income and expenses in one place</li>
+        <li>Budget alerts before you overspend</li>
+        <li>Clear charts of your spending habits</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+{% endblock %}

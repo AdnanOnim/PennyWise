@@ -1,0 +1,100 @@
+{% extends "app_layout.html" %}
+{% set active = "budget" %}
+{% block title %}Budget{% endblock %}
+{% block heading %}Budget{% endblock %}
+
+{% block content %}
+{% with budget = status %}{% include "_budget_alert.html" %}{% endwith %}
+
+<div class="budget-grid">
+  <div class="budget-main">
+
+    {% if status %}
+      <section class="card budget-hero budget-{{ status.state }}">
+        <span class="stat-label">{{ month_name }} budget</span>
+        <div class="hero-row">
+          <span class="hero-value {{ 'negative' if status.remaining < 0 }}">
+            {% if status.remaining >= 0 %}{{ status.remaining | money }} left{% else %}{{ (-status.remaining) | money }} over{% endif %}
+          </span>
+          <span class="state-pill state-{{ status.state }}">
+            {{ {'ok': 'On track', 'warning': 'Close to limit', 'over': 'Over budget'}[status.state] }}
+          </span>
+        </div>
+
+        {% with budget = status %}{% include "_budget_progress.html" %}{% endwith %}
+        <p class="muted hero-caption">{{ status.spent | money }} of {{ status.limit | money }} spent, {{ status.percent }}% used</p>
+
+        <div class="mini-stats">
+          <div>
+            <span class="stat-label">Monthly limit</span>
+            <strong>{{ status.limit | money }}</strong>
+          </div>
+          <div>
+            <span class="stat-label">Days left</span>
+            <strong>{{ status.days_left }}</strong>
+          </div>
+          <div>
+            <span class="stat-label">Per day to stay on budget</span>
+            <strong>{{ status.daily_allowance | money }}</strong>
+          </div>
+        </div>
+      </section>
+    {% else %}
+      <section class="card budget-hero">
+        <h2>Set a monthly spending limit</h2>
+        <p class="muted">
+          Choose how much you want to spend each month. PennyWise warns you when you've used
+          {{ warning_percent }}% of it, and alerts you if you go over.
+        </p>
+        <p class="muted">So far in {{ month_name }} you've spent <strong>{{ spent_this_month | money }}</strong>.</p>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Spending by category</h3>
+        <span class="muted">{{ month_name }}</span>
+      </div>
+      {% if categories %}
+        <ul class="category-bars">
+          {% for c in categories %}
+            <li>
+              <span class="badge cat-{{ c.category | lower }}">{{ c.category }}</span>
+              <span class="bar-track"><span class="bar-fill cat-fill-{{ c.category | lower }}" style="width: {{ (c.total * 100 / categories[0].total) | round(1) }}%"></span></span>
+              <span class="bar-amount">{{ c.total | money }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No spending recorded this month yet.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="card budget-form-card">
+    <h3>{{ 'Change your limit' if status else 'Your monthly limit' }}</h3>
+    <form method="post" class="form" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="limit">Monthly spending limit</label>
+        <div class="input-prefix {{ 'invalid' if error }}">
+          <span aria-hidden="true">{{ g.user.currency_code }}</span>
+          <input id="limit" name="limit" type="text" inputmode="decimal" placeholder="e.g. 800"
+                 autocomplete="off" value="{{ limit_input }}">
+        </div>
+        {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
+        <small class="hint">Applies to every month. Only expenses count towards it.</small>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">{{ 'Update limit' if status else 'Set limit' }}</button>
+    </form>
+
+    {% if status %}
+      <form method="post" action="{{ url_for('budget.remove') }}" class="remove-form"
+            data-confirm="Remove your monthly budget? Your transactions are not affected.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-btn">Remove budget</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

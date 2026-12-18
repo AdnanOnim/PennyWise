@@ -1,0 +1,18 @@
+{% if budget and budget.state == 'over' %}
+  <div class="alert alert-over" role="alert">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>
+    <div>
+      <strong>You're over budget this month.</strong>
+      You've spent {{ budget.spent | money }}, which is {{ (-budget.remaining) | money }} more than your {{ budget.limit | money }} limit.
+    </div>
+  </div>
+{% elif budget and budget.state == 'warning' %}
+  <div class="alert alert-warning" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>
+    <div>
+      <strong>You're close to your limit.</strong>
+      You've used {{ budget.percent }}% of your budget, with {{ budget.remaining | money }} left
+      for the next {{ budget.days_left }} day{{ 's' if budget.days_left != 1 }}.
+    </div>
+  </div>
+{% endif %}

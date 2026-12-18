@@ -1,0 +1,32 @@
+{% extends "auth/_auth_layout.html" %}
+{% block title %}Create account{% endblock %}
+
+{% block form %}
+<h1>Create your account</h1>
+<p class="muted">Start managing your money in under a minute.</p>
+
+<form method="post" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label for="name">Full name</label>
+  <input id="name" name="name" type="text" autocomplete="name" required
+         value="{{ request.form.get('name', '') }}">
+
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" required
+         value="{{ request.form.get('email', '') }}">
+
+  <label for="currency">Account currency (cannot be changed later)</label>
+  <select id="currency" name="currency" required>
+    {% for code, name in currencies %}<option value="{{ code }}" {{ 'selected' if request.form.get('currency', 'GBP') == code }}>{{ code }} — {{ name }}</option>{% endfor %}
+  </select>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="new-password"
+         minlength="8" required>
+  <small class="hint">At least 8 characters.</small>
+
+  <button type="submit" class="btn btn-primary btn-block">Create account</button>
+</form>
+
+<p class="switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "app_layout.html" %}
+{% set active = "transactions" %}
+{% block title %}Transactions{% endblock %}
+{% block heading %}Transactions{% endblock %}
+
+{% block content %}
+{% set filtering = type_filter or category_filter %}
+
+<section class="summary">
+  <div class="card stat">
+    <span class="stat-label">Money in</span>
+    <span class="stat-value positive">{{ total_income | money }}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Money out</span>
+    <span class="stat-value negative">{{ total_expenses | money }}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Net</span>
+    <span class="stat-value">{{ (total_income - total_expenses) | money }}</span>
+  </div>
+</section>
+
+<form method="get" class="filters card">
+  <label class="sr-only" for="filter-type">Type</label>
+  <select id="filter-type" name="type">
+    <option value="">All types</option>
+    {% for t in types %}
+      <option value="{{ t }}" {{ 'selected' if t == type_filter }}>{{ t | capitalize }}</option>
+    {% endfor %}
+  </select>
+
+  <label class="sr-only" for="filter-category">Category</label>
+  <select id="filter-category" name="category">
+    <option value="">All categories</option>
+    {% for c in categories %}
+      <option value="{{ c }}" {{ 'selected' if c == category_filter }}>{{ c }}</option>
+    {% endfor %}
+  </select>
+
+  <button type="submit" class="btn btn-secondary">Filter</button>
+  {% if filtering %}
+    <a href="{{ url_for('transactions.list_transactions') }}" class="clear-link">Clear</a>
+  {% endif %}
+  <span class="count muted">{{ count }} transaction{{ 's' if count != 1 }}</span>
+</form>
+
+{% if transactions %}
+  <div class="card table-card">
+    <table class="tx-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Category</th>
+          <th class="num">Amount</th>
+          <th><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+          <tr>
+            <td class="tx-date">{{ t.date | nice_date }}</td>
+            <td class="tx-desc">
+              {{ t.description }}
+              {# shown on mobile instead of the date/category columns #}
+              <span class="tx-meta">{{ t.category }}, {{ t.date | nice_date }}</span>
+            </td>
+            <td class="tx-cat"><span class="badge cat-{{ t.category | lower }}">{{ t.category }}</span></td>
+            <td class="num amount {{ t.type }}">{{ '+' if t.type == 'income' else '-' }}{{ t.amount_pence | money }}</td>
+            <td class="tx-actions">
+              <a href="{{ url_for('transactions.edit', transaction_id=t.id) }}" class="icon-btn" title="Edit" aria-label="Edit {{ t.description }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>
+              </a>
+              <form method="post" action="{{ url_for('transactions.delete', transaction_id=t.id) }}"
+                    data-confirm="Delete &quot;{{ t.description }}&quot;? This can't be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="icon-btn danger" title="Delete" aria-label="Delete {{ t.description }}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav aria-label="Transaction pages">
+    {% if page > 1 %}<a href="{{ url_for('transactions.list_transactions', page=page-1, type=type_filter, category=category_filter) }}">Previous</a>{% endif %}
+    Page {{ page }} of {{ pages }}
+    {% if page < pages %}<a href="{{ url_for('transactions.list_transactions', page=page+1, type=type_filter, category=category_filter) }}">Next</a>{% endif %}
+  </nav>
+{% elif filtering %}
+  <section class="card empty-state">
+    <h3>No matching transactions</h3>
+    <p class="muted">Try a different filter, or <a href="{{ url_for('transactions.list_transactions') }}">show everything</a>.</p>
+  </section>
+{% else %}
+  <section class="card empty-state">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+    <h3>No transactions yet</h3>
+    <p class="muted">Add your income and expenses to start tracking your money.</p>
+    <div class="empty-actions">
+      <a href="{{ url_for('transactions.create', type='income') }}" class="btn btn-secondary">Add income</a>
+      <a href="{{ url_for('transactions.create') }}" class="btn btn-primary">Add expense</a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

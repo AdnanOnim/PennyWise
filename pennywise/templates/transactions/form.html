@@ -1,0 +1,70 @@
+{# Used for both add and edit. `transaction` is None when adding. #}
+{% extends "app_layout.html" %}
+{% set active = "transactions" %}
+{% block title %}{{ 'Edit' if transaction else 'Add' }} transaction{% endblock %}
+{% block heading %}{{ 'Edit' if transaction else 'Add' }} transaction{% endblock %}
+{% block actions %}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  {% if errors %}
+    <div class="flash flash-error" role="alert">Please fix the highlighted fields.</div>
+  {% endif %}
+
+  <form method="post" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <fieldset class="segmented {{ 'invalid' if errors.type }}">
+      <legend class="sr-only">Type</legend>
+      {% for t in types %}
+        <input type="radio" id="type-{{ t }}" name="type" value="{{ t }}"
+               {{ 'checked' if form.get('type') == t }}>
+        <label for="type-{{ t }}" class="seg-{{ t }}">{{ t | capitalize }}</label>
+      {% endfor %}
+    </fieldset>
+    {% if errors.type %}<p class="field-error">{{ errors.type }}</p>{% endif %}
+
+    <div class="form-row">
+      <div class="field">
+        <label for="amount">Amount</label>
+        <div class="input-prefix {{ 'invalid' if errors.amount }}">
+          <span aria-hidden="true">{{ g.user.currency_code }}</span>
+          <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="0.00"
+                 autocomplete="off" value="{{ form.get('amount', '') }}" {{ 'autofocus' if not transaction and not errors }}>
+        </div>
+        {% if errors.amount %}<p class="field-error">{{ errors.amount }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="date">Date</label>
+        <input id="date" name="date" type="date" value="{{ form.get('date', '') }}"
+               class="{{ 'invalid' if errors.date }}">
+        {% if errors.date %}<p class="field-error">{{ errors.date }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <input id="description" name="description" type="text" maxlength="100"
+             placeholder="e.g. Weekly groceries" value="{{ form.get('description', '') }}"
+             class="{{ 'invalid' if errors.description }}">
+      {% if errors.description %}<p class="field-error">{{ errors.description }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category" name="category" class="{{ 'invalid' if errors.category }}">
+        {% for c in categories %}
+          <option value="{{ c }}" {{ 'selected' if form.get('category') == c }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.category %}<p class="field-error">{{ errors.category }}</p>{% endif %}
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ 'Save changes' if transaction else 'Add transaction' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
