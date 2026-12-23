@@ -1,110 +1,414 @@
+
 {% extends "app_layout.html" %}
 {% set active = "dashboard" %}
+
 {% block title %}Dashboard{% endblock %}
 {% block heading %}Dashboard{% endblock %}
 
 {% block content %}
+
+
+{# Welcome message #}
+
 <div class="greeting">
-  <h2>Hi {{ g.user['name'].split()[0] }}</h2>
-  <p class="muted">{{ today.strftime('%A') }}, {{ today.isoformat() | nice_date }}</p>
+
+    <h2>Hi {{ g.user['name'].split()[0] }}</h2>
+
+    <p class="muted">
+        {{ today.strftime('%A') }},
+        {{ today.isoformat() | nice_date }}
+    </p>
+
+    <p class="muted">
+        Default currency: <strong>{{ currency_code }}</strong>
+
+        <a href="{{ url_for('settings.home') }}">
+            Change currency
+        </a>
+    </p>
+
 </div>
 
-{% if not recent %}
-  <section class="card empty-state">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+
+{# Display balances separately for every currency #}
+
+{% if balances %}
+
+<section class="card">
+
+    <div class="card-head">
+
+        <h3>Balances by currency</h3>
+
+        <span class="muted">All currencies</span>
+
+    </div>
+
+    <div class="stats">
+
+        {% for item in balances %}
+
+        <div class="card stat">
+
+            <span class="stat-label">
+                {{ item.currency_code }} balance
+            </span>
+
+            <span class="stat-value {{ 'negative' if item.balance < 0 }}">
+
+                {{ item.balance | money(item.currency_code) }}
+
+            </span>
+
+            <span class="stat-sub">
+
+                <a href="{{ url_for(
+                    'transactions.list_transactions',
+                    currency=item.currency_code
+                ) }}">
+                    View transactions
+                </a>
+
+            </span>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p class="muted">
+        Balances are shown separately.
+        No exchange rate conversion is applied.
+    </p>
+
+</section>
+
+{% endif %}
+
+
+{# Empty state for accounts without any transactions or active budget #}
+
+{% if not balances and not budget %}
+
+<section class="card empty-state">
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/>
+    </svg>
+
     <h3>No transactions yet</h3>
-    <p class="muted">Add your income and spending and your totals and charts will show up here.</p>
+
+    <p class="muted">
+        Add your income and spending and your totals
+        and charts will show up here.
+    </p>
+
     <div class="empty-actions">
-      <a href="{{ url_for('transactions.create', type='income') }}" class="btn btn-secondary">Add income</a>
-      <a href="{{ url_for('transactions.create') }}" class="btn btn-primary">Add expense</a>
+
+        <a href="{{ url_for('transactions.create', type='income') }}"
+           class="btn btn-secondary">
+            Add income
+        </a>
+
+        <a href="{{ url_for('transactions.create') }}"
+           class="btn btn-primary">
+            Add expense
+        </a>
+
     </div>
-  </section>
+
+</section>
+
 {% else %}
-  {% include "_budget_alert.html" %}
 
-  <section class="stats">
+
+{# Main dashboard uses the default currency #}
+
+<div class="card-head">
+
+    <h3>{{ currency_code }} overview</h3>
+
+    <span class="muted">
+        Default currency
+    </span>
+
+</div>
+
+
+{% include "_budget_alert.html" %}
+
+
+{# Financial summary #}
+
+<section class="stats">
+
     <div class="card stat">
-      <span class="stat-label"><span class="dot dot-income"></span>Total income</span>
-      <span class="stat-value">{{ all_time.income | money }}</span>
-      <span class="stat-sub">{{ this_month.income | money }} this month</span>
+
+        <span class="stat-label">
+            <span class="dot dot-income"></span>
+            Total income
+        </span>
+
+        <span class="stat-value">
+            {{ all_time.income | money(currency_code) }}
+        </span>
+
+        <span class="stat-sub">
+            {{ this_month.income | money(currency_code) }}
+            this month
+        </span>
+
     </div>
 
+
     <div class="card stat">
-      <span class="stat-label"><span class="dot dot-expense"></span>Total expenses</span>
-      <span class="stat-value">{{ all_time.expenses | money }}</span>
-      <span class="stat-sub">{{ this_month.expenses | money }} this month</span>
+
+        <span class="stat-label">
+            <span class="dot dot-expense"></span>
+            Total expenses
+        </span>
+
+        <span class="stat-value">
+            {{ all_time.expenses | money(currency_code) }}
+        </span>
+
+        <span class="stat-sub">
+            {{ this_month.expenses | money(currency_code) }}
+            this month
+        </span>
+
     </div>
+
 
     <div class="card stat stat-highlight">
-      <span class="stat-label">Current balance</span>
-      <span class="stat-value {{ 'negative' if all_time.balance < 0 }}">{{ all_time.balance | money }}</span>
-      <span class="stat-sub">Income minus expenses</span>
+
+        <span class="stat-label">
+            Current balance
+        </span>
+
+        <span class="stat-value {{ 'negative' if all_time.balance < 0 }}">
+            {{ all_time.balance | money(currency_code) }}
+        </span>
+
+        <span class="stat-sub">
+            Income minus expenses
+        </span>
+
     </div>
+
 
     {% if budget %}
-      <a href="{{ url_for('budget.home') }}" class="card stat stat-link">
-        <span class="stat-label">Remaining budget</span>
-        <span class="stat-value {{ 'negative' if budget.remaining < 0 }}">{{ budget.remaining | money }}</span>
-        {% include "_budget_progress.html" %}
-        <span class="stat-sub">{{ budget.percent }}% of {{ budget.limit | money }} used</span>
-      </a>
+
+        <a href="{{ url_for('budget.home') }}"
+           class="card stat stat-link">
+
+            <span class="stat-label">
+                Remaining budget
+            </span>
+
+            <span class="stat-value {{ 'negative' if budget.remaining < 0 }}">
+
+                {{ budget.remaining | money(currency_code) }}
+
+            </span>
+
+            {% include "_budget_progress.html" %}
+
+            <span class="stat-sub">
+
+                {{ budget.percent }}% of
+                {{ budget.limit | money(currency_code) }}
+                used
+
+            </span>
+
+        </a>
+
     {% else %}
-      <a href="{{ url_for('budget.home') }}" class="card stat stat-link">
-        <span class="stat-label">Monthly budget</span>
-        <span class="stat-value muted">Not set</span>
-        <span class="stat-sub link-text">Set a spending limit</span>
-      </a>
+
+        <a href="{{ url_for('budget.home') }}"
+           class="card stat stat-link">
+
+            <span class="stat-label">
+                {{ currency_code }} monthly budget
+            </span>
+
+            <span class="stat-value muted">
+                Not set
+            </span>
+
+            <span class="stat-sub link-text">
+                Set a spending limit
+            </span>
+
+        </a>
+
     {% endif %}
-  </section>
 
-  <section class="chart-grid">
-    <div class="card chart-card">
-      <div class="card-head">
-        <h3>Income vs expenses</h3>
-        <span class="muted">Last 6 months</span>
-      </div>
-      <div class="chart-box">
-        <canvas id="income-expenses-chart" aria-label="Bar chart of income and expenses for the last 6 months" role="img"></canvas>
-      </div>
-    </div>
+</section>
+
+
+{# Financial charts #}
+
+<section class="chart-grid">
 
     <div class="card chart-card">
-      <div class="card-head">
-        <h3>Spending this month</h3>
-        <span class="muted">{{ this_month.expenses | money }} so far{% if budget %}, limit {{ budget.limit | money }}{% endif %}</span>
-      </div>
-      <div class="chart-box">
-        <canvas id="monthly-spending-chart" aria-label="Line chart of this month's spending, day by day" role="img"></canvas>
-      </div>
-    </div>
-  </section>
 
-  <section class="card recent">
+        <div class="card-head">
+
+            <h3>Income vs expenses</h3>
+
+            <span class="muted">
+                Last 6 months · {{ currency_code }}
+            </span>
+
+        </div>
+
+        <div class="chart-box">
+
+            <canvas id="income-expenses-chart"
+                    aria-label="Bar chart of income and expenses for the last 6 months"
+                    role="img">
+            </canvas>
+
+        </div>
+
+    </div>
+
+
+    <div class="card chart-card">
+
+        <div class="card-head">
+
+            <h3>Spending this month</h3>
+
+            <span class="muted">
+
+                {{ this_month.expenses | money(currency_code) }}
+                so far
+
+                {% if budget %}
+
+                    , limit {{ budget.limit | money(currency_code) }}
+
+                {% endif %}
+
+            </span>
+
+        </div>
+
+        <div class="chart-box">
+
+            <canvas id="monthly-spending-chart"
+                    aria-label="Line chart of this month's spending, day by day"
+                    role="img">
+            </canvas>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+{# Recent transactions in the selected currency #}
+
+<section class="card recent">
+
     <div class="card-head">
-      <h3>Recent transactions</h3>
-      <a href="{{ url_for('transactions.list_transactions') }}">View all</a>
-    </div>
-    <ul class="recent-list">
-      {% for t in recent %}
-        <li>
-          <span class="badge cat-{{ t.category | lower }}">{{ t.category }}</span>
-          <span class="recent-desc">
-            {{ t.description }}
-            <small>{{ t.date | nice_date }}</small>
-          </span>
-          <span class="amount {{ t.type }}">{{ '+' if t.type == 'income' else '-' }}{{ t.amount_pence | money }}</span>
-        </li>
-      {% endfor %}
-    </ul>
-  </section>
 
-  <script id="dashboard-data" type="application/json">{{ chart_data | tojson }}</script>
+        <h3>
+            Recent transactions — {{ currency_code }}
+        </h3>
+
+        <a href="{{ url_for(
+            'transactions.list_transactions',
+            currency=currency_code
+        ) }}">
+            View all
+        </a>
+
+    </div>
+
+
+    {% if recent %}
+
+    <ul class="recent-list">
+
+        {% for t in recent %}
+
+        <li>
+
+            <span class="badge cat-{{ t.category | lower }}">
+                {{ t.category }}
+            </span>
+
+            <span class="recent-desc">
+
+                {{ t.description }}
+
+                <small>
+                    {{ t.date | nice_date }}
+                </small>
+
+            </span>
+
+            <span class="amount {{ t.type }}">
+
+                {{ '+' if t.type == 'income' else '-' }}{{ t.amount_pence | money(t.currency_code) }}
+
+            </span>
+
+        </li>
+
+        {% endfor %}
+
+    </ul>
+
+    {% else %}
+
+        <p class="muted">
+            You haven't recorded any transactions
+            in {{ currency_code }} yet.
+        </p>
+
+        <div class="empty-actions">
+
+            <a href="{{ url_for('transactions.create', type='income') }}"
+               class="btn btn-secondary">
+                Add income
+            </a>
+
+            <a href="{{ url_for('transactions.create') }}"
+               class="btn btn-primary">
+                Add expense
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+
+{# Data used by dashboard.js #}
+
+<script id="dashboard-data" type="application/json">{{ chart_data | tojson }}</script>
+
 {% endif %}
+
 {% endblock %}
 
+
 {% block scripts %}
-  {% if recent %}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
-  {% endif %}
+
+    {% if balances or budget %}
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+        <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+    {% endif %}
+
 {% endblock %}

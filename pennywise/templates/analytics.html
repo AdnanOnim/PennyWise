@@ -1,148 +1,445 @@
+
 {% extends "app_layout.html" %}
 {% set active = "analytics" %}
+
 {% block title %}Analytics{% endblock %}
 {% block heading %}Analytics{% endblock %}
 
 {% block content %}
-<div class="analytics-head">
-  <p class="muted">{{ period_label }}</p>
-  <nav class="period-tabs" aria-label="Time period">
-    {% for p in periods %}
-      <a href="{{ url_for('analytics.home', months=p) }}"
-         class="{{ 'active' if p == months }}"
-         {{ 'aria-current=page' if p == months }}>{{ p }} months</a>
-    {% endfor %}
-  </nav>
+
+{% set code = g.user.currency_code %}
+
+
+{# Currency information #}
+
+<div class="greeting">
+
+    <h2>{{ code }} analytics</h2>
+
+    <p class="muted">
+
+        Reports include transactions in {{ code }} only.
+
+        <a href="{{ url_for('settings.home') }}">
+            Change currency
+        </a>
+
+    </p>
+
 </div>
 
+
+{# Reporting period #}
+
+<div class="analytics-head">
+
+    <p class="muted">
+        {{ period_label }} · {{ code }}
+    </p>
+
+    <nav class="period-tabs" aria-label="Time period">
+
+        {% for p in periods %}
+
+            <a href="{{ url_for('analytics.home', months=p) }}"
+               class="{{ 'active' if p == months }}"
+               {{ 'aria-current=page' if p == months }}>
+
+                {{ p }} months
+
+            </a>
+
+        {% endfor %}
+
+    </nav>
+
+</div>
+
+
 {% if not has_data %}
-  <section class="card empty-state">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg>
+
+<section class="card empty-state">
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/>
+    </svg>
+
     <h3>Nothing to analyse yet</h3>
-    <p class="muted">There are no transactions in the last {{ months }} months. Add some and your trends will appear here.</p>
+
+    <p class="muted">
+
+        There are no {{ code }} transactions in the last
+        {{ months }} months.
+
+        Add some and your trends will appear here.
+
+    </p>
+
     <div class="empty-actions">
-      <a href="{{ url_for('transactions.create') }}" class="btn btn-primary">Add a transaction</a>
+
+        <a href="{{ url_for('transactions.create') }}"
+           class="btn btn-primary">
+
+            Add a transaction
+
+        </a>
+
     </div>
-  </section>
+
+</section>
+
 {% else %}
 
-  {% set over = 'over ' ~ summary.months_counted ~ (' months' if summary.months_counted != 1 else ' month') %}
-  <section class="stats">
+
+{% set over = 'over ' ~ summary.months_counted ~
+    (' months' if summary.months_counted != 1 else ' month') %}
+
+
+{# Financial statistics #}
+
+<section class="stats">
+
     <div class="card stat">
-      <span class="stat-label"><span class="dot dot-income"></span>Monthly income</span>
-      <span class="stat-value">{{ summary.avg_income | money }}</span>
-      <span class="stat-sub">average {{ over }}, {{ summary.income | money }} total</span>
+
+        <span class="stat-label">
+            <span class="dot dot-income"></span>
+            Monthly income
+        </span>
+
+        <span class="stat-value">
+            {{ summary.avg_income | money(code) }}
+        </span>
+
+        <span class="stat-sub">
+
+            average {{ over }},
+            {{ summary.income | money(code) }} total
+
+        </span>
+
     </div>
+
+
     <div class="card stat">
-      <span class="stat-label"><span class="dot dot-expense"></span>Monthly expenses</span>
-      <span class="stat-value">{{ summary.avg_expenses | money }}</span>
-      <span class="stat-sub">average {{ over }}, {{ summary.expenses | money }} total</span>
+
+        <span class="stat-label">
+            <span class="dot dot-expense"></span>
+            Monthly expenses
+        </span>
+
+        <span class="stat-value">
+            {{ summary.avg_expenses | money(code) }}
+        </span>
+
+        <span class="stat-sub">
+
+            average {{ over }},
+            {{ summary.expenses | money(code) }} total
+
+        </span>
+
     </div>
+
+
     <div class="card stat stat-highlight">
-      <span class="stat-label">Savings</span>
-      <span class="stat-value {{ 'negative' if summary.savings < 0 }}">{{ summary.savings | money }}</span>
-      <span class="stat-sub">{{ summary.avg_savings | money }} a month on average</span>
+
+        <span class="stat-label">
+            Savings
+        </span>
+
+        <span class="stat-value {{ 'negative' if summary.savings < 0 }}">
+
+            {{ summary.savings | money(code) }}
+
+        </span>
+
+        <span class="stat-sub">
+
+            {{ summary.avg_savings | money(code) }}
+            a month on average
+
+        </span>
+
     </div>
+
+
     <div class="card stat">
-      <span class="stat-label">Savings rate</span>
-      {% if summary.savings_rate is none %}
-        <span class="stat-value muted">n/a</span>
-        <span class="stat-sub">No income recorded</span>
-      {% else %}
-        <span class="stat-value {{ 'negative' if summary.savings_rate < 0 }}">{{ summary.savings_rate }}%</span>
-        <span class="stat-sub">of income kept</span>
-      {% endif %}
-    </div>
-  </section>
 
-  {% if insights %}
-    <section class="card insights">
-      <h3>Insights</h3>
-      <ul>
-        {% for text in insights %}<li>{{ text }}</li>{% endfor %}
-      </ul>
-    </section>
-  {% endif %}
+        <span class="stat-label">
+            Savings rate
+        </span>
 
-  <section class="card chart-card">
-    <div class="card-head">
-      <h3>Income, expenses &amp; savings</h3>
-      <span class="muted">per month</span>
-    </div>
-    <div class="chart-box chart-box-tall">
-      <canvas id="cashflow-chart" role="img" aria-label="Bar and line chart of monthly income, expenses and savings"></canvas>
-    </div>
-  </section>
+        {% if summary.savings_rate is none %}
 
-  <section class="chart-grid">
-    <div class="card chart-card">
-      <div class="card-head">
-        <h3>Spending trends</h3>
-        <span class="muted">by category, per month</span>
-      </div>
-      <div class="chart-box">
-        <canvas id="trend-chart" role="img" aria-label="Stacked bar chart of monthly spending by category"></canvas>
-      </div>
+            <span class="stat-value muted">
+                n/a
+            </span>
+
+            <span class="stat-sub">
+                No income recorded
+            </span>
+
+        {% else %}
+
+            <span class="stat-value {{ 'negative' if summary.savings_rate < 0 }}">
+
+                {{ summary.savings_rate }}%
+
+            </span>
+
+            <span class="stat-sub">
+                of income kept
+            </span>
+
+        {% endif %}
+
     </div>
 
-    <div class="card chart-card">
-      <div class="card-head">
-        <h3>Spending by category</h3>
-        <span class="muted">{{ summary.expenses | money }} total</span>
-      </div>
-      {% if categories %}
-        <div class="doughnut-box">
-          <canvas id="category-chart" role="img" aria-label="Doughnut chart of spending by category"></canvas>
-        </div>
-        <ul class="category-legend">
-          {% for c in categories %}
-            <li>
-              <span class="legend-swatch cat-fill-{{ c.category | lower }}"></span>
-              <span>{{ c.category }}</span>
-              <span class="muted">{{ (c.total * 100 / summary.expenses) | round | int }}%</span>
-              <strong>{{ c.total | money }}</strong>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">No spending in this period.</p>
-      {% endif %}
-    </div>
-  </section>
+</section>
 
-  <section class="card table-card">
-    <table class="summary-table">
-      <thead>
-        <tr>
-          <th>Month</th>
-          <th class="num">Income</th>
-          <th class="num">Expenses</th>
-          <th class="num">Savings</th>
-          <th class="num">Savings rate</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for m in monthly | reverse %}
-          {% set saved = m.income - m.expenses %}
-          <tr>
-            <td>{{ m.long_label }}</td>
-            <td class="num">{{ m.income | money }}</td>
-            <td class="num">{{ m.expenses | money }}</td>
-            <td class="num {{ 'positive' if saved > 0 else ('negative' if saved < 0) }}">{{ saved | money }}</td>
-            <td class="num muted">{{ ((saved * 100 / m.income) | round | int ~ '%') if m.income else '-' }}</td>
-          </tr>
+
+{# Financial insights #}
+
+{% if insights %}
+
+<section class="card insights">
+
+    <h3>Insights — {{ code }}</h3>
+
+    <ul>
+
+        {% for text in insights %}
+
+            <li>{{ text }}</li>
+
         {% endfor %}
-      </tbody>
-    </table>
-  </section>
 
-  <script id="analytics-data" type="application/json">{{ chart_data | tojson }}</script>
+    </ul>
+
+</section>
+
 {% endif %}
+
+
+{# Income, expenses and savings chart #}
+
+<section class="card chart-card">
+
+    <div class="card-head">
+
+        <h3>Income, expenses &amp; savings</h3>
+
+        <span class="muted">
+            Per month · {{ code }}
+        </span>
+
+    </div>
+
+    <div class="chart-box chart-box-tall">
+
+        <canvas id="cashflow-chart"
+                role="img"
+                aria-label="Bar and line chart of monthly income, expenses and savings">
+        </canvas>
+
+    </div>
+
+</section>
+
+
+{# Spending charts #}
+
+<section class="chart-grid">
+
+    <div class="card chart-card">
+
+        <div class="card-head">
+
+            <h3>Spending trends</h3>
+
+            <span class="muted">
+                By category, per month · {{ code }}
+            </span>
+
+        </div>
+
+        <div class="chart-box">
+
+            <canvas id="trend-chart"
+                    role="img"
+                    aria-label="Stacked bar chart of monthly spending by category">
+            </canvas>
+
+        </div>
+
+    </div>
+
+
+    <div class="card chart-card">
+
+        <div class="card-head">
+
+            <h3>Spending by category</h3>
+
+            <span class="muted">
+
+                {{ summary.expenses | money(code) }} total
+
+            </span>
+
+        </div>
+
+        {% if categories %}
+
+        <div class="doughnut-box">
+
+            <canvas id="category-chart"
+                    role="img"
+                    aria-label="Doughnut chart of spending by category">
+            </canvas>
+
+        </div>
+
+        <ul class="category-legend">
+
+            {% for c in categories %}
+
+            <li>
+
+                <span class="legend-swatch cat-fill-{{ c.category | lower }}">
+                </span>
+
+                <span>
+                    {{ c.category }}
+                </span>
+
+                <span class="muted">
+
+                    {{ (c.total * 100 / summary.expenses) | round | int }}%
+
+                </span>
+
+                <strong>
+
+                    {{ c.total | money(code) }}
+
+                </strong>
+
+            </li>
+
+            {% endfor %}
+
+        </ul>
+
+        {% else %}
+
+            <p class="muted">
+                No {{ code }} spending in this period.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+{# Monthly financial summary table #}
+
+<section class="card table-card">
+
+    <div class="card-head">
+
+        <h3>Monthly breakdown</h3>
+
+        <span class="muted">
+            {{ code }}
+        </span>
+
+    </div>
+
+    <table class="summary-table">
+
+        <thead>
+
+            <tr>
+
+                <th>Month</th>
+
+                <th class="num">Income</th>
+
+                <th class="num">Expenses</th>
+
+                <th class="num">Savings</th>
+
+                <th class="num">Savings rate</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for m in monthly | reverse %}
+
+                {% set saved = m.income - m.expenses %}
+
+                <tr>
+
+                    <td>
+                        {{ m.long_label }}
+                    </td>
+
+                    <td class="num">
+                        {{ m.income | money(code) }}
+                    </td>
+
+                    <td class="num">
+                        {{ m.expenses | money(code) }}
+                    </td>
+
+                    <td class="num {{ 'positive' if saved > 0 else ('negative' if saved < 0) }}">
+
+                        {{ saved | money(code) }}
+
+                    </td>
+
+                    <td class="num muted">
+
+                        {{ ((saved * 100 / m.income) | round | int ~ '%') if m.income else '-' }}
+
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+
+{# Data used by analytics.js #}
+
+<script id="analytics-data" type="application/json">
+    {{ chart_data | tojson }}
+</script>
+
+{% endif %}
+
 {% endblock %}
 
+
 {% block scripts %}
-  {% if has_data %}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
-  {% endif %}
+
+    {% if has_data %}
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+        <script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+
+    {% endif %}
+
 {% endblock %}

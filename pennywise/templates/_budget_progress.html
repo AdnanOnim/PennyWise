@@ -1,5 +1,17 @@
-<div class="progress progress-{{ budget.state }}" role="progressbar"
-     aria-valuenow="{{ budget.percent }}" aria-valuemin="0" aria-valuemax="100"
-     aria-label="{{ budget.percent }}% of budget used">
-  <div class="progress-bar" style="width: {{ [budget.percent, 100] | min }}%"></div>
+
+{% set progress_percent = [budget.percent, 100] | min %}
+
+<div class="progress progress-{{ budget.state }}"
+     role="progressbar"
+     aria-valuenow="{{ progress_percent }}"
+     aria-valuemin="0"
+     aria-valuemax="100"
+     aria-valuetext="{{ budget.percent }}% of budget used"
+     aria-label="Monthly budget usage">
+
+    <div class="progress-bar"
+         style="width: {{ progress_percent }}%">
+
+    </div>
+
 </div>
