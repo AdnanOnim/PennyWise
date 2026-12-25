@@ -1,123 +1,241 @@
 
-{% extends 'app_layout.html' %}
+{% extends "app_layout.html" %}
+{% set active = "settings" %}
 
+{% block title %}Account settings{% endblock %}
 {% block heading %}Account settings{% endblock %}
 
 {% block content %}
 
-<section class="card">
-    <h2>Currency preferences</h2>
+<div class="settings-grid">
 
-    <p>
-        Choose your default currency for new transactions,
-        budgets and reports. Existing transactions will
-        keep their original currencies.
-    </p>
+    <!-- Currency preferences -->
+    <section class="card settings-card">
 
-    <form method="post" class="form">
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token() }}">
+        <h2>Currency preferences</h2>
 
-        <div class="field">
-            <label for="currency_code">Default currency</label>
+        <p>
+            Choose your default currency for new transactions,
+            budgets and reports. Existing transactions will
+            keep their original currencies.
+        </p>
 
-            <select id="currency_code"
-                    name="currency_code" required>
+        <form method="post" class="form">
 
-                {% for code, name in currencies %}
-                    <option value="{{ code }}"
-                        {{ 'selected' if code == g.user.currency_code }}>
-                        {{ code }} — {{ name }}
-                    </option>
-                {% endfor %}
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
 
-            </select>
-        </div>
+            <div class="field">
 
-        <div class="field">
-            <label for="currency-password">
-                Current password
-            </label>
+                <label for="currency_code">
+                    Default currency
+                </label>
 
-            <input id="currency-password"
-                   type="password"
-                   name="password"
-                   required
-                   autocomplete="current-password">
-        </div>
+                <select id="currency_code"
+                        name="currency_code"
+                        required>
 
-        <button class="btn btn-primary"
-                name="action" value="currency">
-            Save currency preferences
-        </button>
-    </form>
-</section>
+                    {% for code, name in currencies %}
 
-<section class="card">
-    <h2>Your data</h2>
+                        <option value="{{ code }}"
+                            {{ 'selected' if code == g.user.currency_code }}>
+                            {{ code }} &mdash; {{ name }}
+                        </option>
 
-    <a href="{{ url_for('settings.export') }}">
-        Download your data (JSON)
-    </a>
-</section>
+                    {% endfor %}
 
-<section class="card">
-    <h2>Change password or sign out other devices</h2>
+                </select>
 
-    <form method="post" class="form">
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token() }}">
+            </div>
 
-        <label>
-            Current password
-            <input type="password" name="password"
-                   required autocomplete="current-password">
-        </label>
+            <div class="field">
 
-        <label>
-            New password (for password change only)
-            <input type="password" name="new_password"
-                   autocomplete="new-password">
-        </label>
+                <label for="currency-password">
+                    Current password
+                </label>
 
-        <button name="action" value="password">
-            Change password
-        </button>
+                <input id="currency-password"
+                       type="password"
+                       name="password"
+                       required
+                       autocomplete="current-password">
 
-        <button name="action" value="revoke">
-            Sign out other devices
-        </button>
-    </form>
-</section>
+                <small class="hint">
+                    Confirm your password to change your currency.
+                </small>
 
-<section class="card">
-    <h2>Delete account</h2>
+            </div>
 
-    <p>
-        This permanently deletes your live account,
-        transactions and budgets. Backups may retain
-        data until they expire.
-    </p>
+            <button type="submit"
+                    class="btn btn-primary"
+                    name="action"
+                    value="currency">
 
-    <form method="post" class="form">
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token() }}">
+                Save currency preferences
 
-        <label>
-            Current password
-            <input type="password" name="password"
-                   required autocomplete="current-password">
-        </label>
+            </button>
 
-        <label>
-            Type DELETE to confirm
-            <input name="confirm" required>
-        </label>
+        </form>
 
-        <button name="action" value="delete">
-            Delete account
-        </button>
-    </form>
-</section>
+    </section>
+
+
+    <!-- Data export -->
+    <section class="card settings-card">
+
+        <h2>Your data</h2>
+
+        <p>
+            Download a copy of your account information,
+            transactions and budgets.
+        </p>
+
+        <a href="{{ url_for('settings.export') }}"
+           class="btn btn-secondary settings-export">
+
+            Download your data (JSON)
+
+        </a>
+
+    </section>
+
+
+    <!-- Account security -->
+    <section class="card settings-card">
+
+        <h2>Account security</h2>
+
+        <p>
+            Change your password or sign out of other devices
+            connected to your account.
+        </p>
+
+        <form method="post" class="form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="field">
+
+                <label for="security-password">
+                    Current password
+                </label>
+
+                <input id="security-password"
+                       type="password"
+                       name="password"
+                       required
+                       autocomplete="current-password">
+
+            </div>
+
+            <div class="field">
+
+                <label for="new-password">
+                    New password
+                </label>
+
+                <input id="new-password"
+                       type="password"
+                       name="new_password"
+                       autocomplete="new-password">
+
+                <small class="hint">
+                    Use at least 12 characters when changing
+                    your password. Leave blank if you only
+                    want to sign out other devices.
+                </small>
+
+            </div>
+
+            <div class="settings-actions">
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        name="action"
+                        value="password">
+
+                    Change password
+
+                </button>
+
+                <button type="submit"
+                        class="btn btn-secondary"
+                        name="action"
+                        value="revoke">
+
+                    Sign out other devices
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- Delete account -->
+    <section class="card settings-card settings-danger">
+
+        <h2>Delete account</h2>
+
+        <p>
+            This permanently deletes your live account,
+            transactions and budgets. Backups may retain
+            data until they expire.
+        </p>
+
+        <form method="post" class="form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="field">
+
+                <label for="delete-password">
+                    Current password
+                </label>
+
+                <input id="delete-password"
+                       type="password"
+                       name="password"
+                       required
+                       autocomplete="current-password">
+
+            </div>
+
+            <div class="field">
+
+                <label for="delete-confirm">
+                    Type DELETE to confirm
+                </label>
+
+                <input id="delete-confirm"
+                       type="text"
+                       name="confirm"
+                       placeholder="DELETE"
+                       required
+                       autocomplete="off">
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-danger-outline"
+                    name="action"
+                    value="delete">
+
+                Permanently delete account
+
+            </button>
+
+        </form>
+
+    </section>
+
+</div>
 
 {% endblock %}

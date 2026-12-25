@@ -25,7 +25,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg>
         Analytics
       </a>
-      <a class="nav-link" href="{{ url_for('settings.home') }}">Settings</a>
+      <a href="{{ url_for('settings.home') }}"
+   class="nav-link {{ 'active' if active == 'settings' }}">
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19.4 13a7.9 7.9 0 0 0 0-2l2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3h-6l-.3 3a8 8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.9 7.9 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1L9 21h6l.3-3a8 8 0 0 0 1.7-1l2.4 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+    </svg>
+
+    Settings
+
+</a>
     </nav>
 
     <div class="sidebar-user">
