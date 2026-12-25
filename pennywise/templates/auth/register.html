@@ -16,7 +16,7 @@
   <input id="email" name="email" type="email" autocomplete="email" required
          value="{{ request.form.get('email', '') }}">
 
-  <label for="currency">Account currency (cannot be changed later)</label>
+  <label for="currency">Account currency</label>
   <select id="currency" name="currency" required>
     {% for code, name in currencies %}<option value="{{ code }}" {{ 'selected' if request.form.get('currency', 'GBP') == code }}>{{ code }} — {{ name }}</option>{% endfor %}
   </select>
