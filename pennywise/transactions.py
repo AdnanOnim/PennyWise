@@ -1,4 +1,3 @@
-
 from datetime import date
 
 from flask import (
@@ -12,7 +11,6 @@ from .db import get_db
 from .money import parse_amount, pence_to_input
 from .currencies import currency, choices, validate_currency
 
-
 bp = Blueprint(
     "transactions", __name__,
     url_prefix="/transactions"
@@ -20,13 +18,27 @@ bp = Blueprint(
 
 TYPES = ("income", "expense")
 
-CATEGORIES = (
-    "Salary", "Food", "Transport", "Shopping",
-    "Bills", "Entertainment", "Other",
+INCOME_CATEGORIES = (
+    "Salary",
 )
 
-MAX_DESCRIPTION_LENGTH = 100
+EXPENSE_CATEGORIES = (
+    "Food",
+    "Transport",
+    "Shopping",
+    "Bills",
+    "Entertainment",
+    "Other",
+)
 
+CATEGORIES = INCOME_CATEGORIES + EXPENSE_CATEGORIES
+
+CATEGORIES_BY_TYPE = {
+    "income": INCOME_CATEGORIES,
+    "expense": EXPENSE_CATEGORIES,
+}
+
+MAX_DESCRIPTION_LENGTH = 100
 
 def get_own_transaction(transaction_id):
     transaction = get_db().execute("""
@@ -38,7 +50,6 @@ def get_own_transaction(transaction_id):
         abort(404)
 
     return transaction
-
 
 def validate_form(form, existing_currency=None):
     errors = {}
@@ -84,10 +95,20 @@ def validate_form(form, existing_currency=None):
             f"Keep it under {MAX_DESCRIPTION_LENGTH} characters."
         )
 
+    # Validate categories against the transaction type.
     category = form.get("category", "")
+
+    allowed_categories = CATEGORIES_BY_TYPE.get(
+        transaction_type, ()
+    )
 
     if category not in CATEGORIES:
         errors["category"] = "Choose a category."
+
+    elif category not in allowed_categories:
+        errors["category"] = (
+            "Choose a valid category for this transaction type."
+        )
 
     date_text = form.get("date", "")
 
@@ -115,7 +136,6 @@ def validate_form(form, existing_currency=None):
 
     return data, errors
 
-
 def check_budget_after_saving(data):
     today = date.today()
 
@@ -129,7 +149,6 @@ def check_budget_after_saving(data):
             data["currency_code"],
         )
 
-
 def render_form(form, errors, transaction=None, status=200):
     return (
         render_template(
@@ -139,11 +158,11 @@ def render_form(form, errors, transaction=None, status=200):
             transaction=transaction,
             types=TYPES,
             categories=CATEGORIES,
+            categories_by_type=CATEGORIES_BY_TYPE,
             currencies=choices(),
         ),
         status,
     )
-
 
 @bp.route("/")
 @login_required
@@ -237,7 +256,6 @@ def list_transactions():
         currencies=choices(),
     )
 
-
 @bp.route("/new", methods=("GET", "POST"))
 @login_required
 def create():
@@ -280,21 +298,17 @@ def create():
 
     transaction_type = request.args.get("type", "expense")
 
+    if transaction_type not in TYPES:
+        transaction_type = "expense"
+
     defaults = {
-        "type": (
-            transaction_type
-            if transaction_type in TYPES
-            else "expense"
-        ),
+        "type": transaction_type,
         "currency_code": currency(),
-        "category": (
-            "Salary" if transaction_type == "income" else "Food"
-        ),
+        "category": CATEGORIES_BY_TYPE[transaction_type][0],
         "date": date.today().isoformat(),
     }
 
     return render_form(defaults, errors={})
-
 
 @bp.route("/<int:transaction_id>/edit", methods=("GET", "POST"))
 @login_required
@@ -355,7 +369,6 @@ def edit(transaction_id):
     return render_form(
         current, errors={}, transaction=transaction
     )
-
 
 @bp.route("/<int:transaction_id>/delete", methods=("POST",))
 @login_required

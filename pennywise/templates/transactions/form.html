@@ -1,4 +1,3 @@
-
 {% extends "app_layout.html" %}
 {% set active = "transactions" %}
 
@@ -112,7 +111,7 @@
 
             <input id="description" name="description"
                    type="text" maxlength="100"
-                   placeholder="e.g. Weekly groceries"
+                   placeholder="{{ 'e.g. Monthly salary' if form.get('type') == 'income' else 'e.g. Weekly groceries' }}"
                    value="{{ form.get('description', '') }}"
                    class="{{ 'invalid' if errors.description }}">
 
@@ -127,9 +126,13 @@
             <label for="category">Category</label>
 
             <select id="category" name="category"
-                    class="{{ 'invalid' if errors.category }}">
+                    class="{{ 'invalid' if errors.category }}"
+                    data-categories="{{ categories_by_type | tojson | forceescape }}">
 
-                {% for c in categories %}
+                {% set selected_type = form.get('type', 'expense') %}
+                {% set allowed_categories = categories_by_type.get(selected_type, categories_by_type['expense']) %}
+
+                {% for c in allowed_categories %}
                     <option value="{{ c }}"
                         {{ 'selected' if form.get('category') == c }}>
                         {{ c }}
@@ -158,5 +161,8 @@
 
     </form>
 </div>
+
+<script src="{{ url_for('static', filename='js/transactions.js') }}"
+        defer></script>
 
 {% endblock %}
